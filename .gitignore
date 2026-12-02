@@ -1,0 +1,15 @@
+# secrets
+.env
+.env.demo
+# local data
+instance/
+*.db
+*.sqlite3
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# tools
+graphify-out/
+.hallmark/
