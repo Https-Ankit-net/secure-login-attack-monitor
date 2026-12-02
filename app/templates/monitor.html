@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Attack monitor{% endblock %}
+{% block content %}
+<h1>Attack monitor</h1>
+<p class="lede">Login activity for the last 24 hours, checked against three detection rules.</p>
+
+<dl class="stats panel">
+  <div><dt>Attempts</dt><dd class="mono">{{ summary.attempts }}</dd></div>
+  <div><dt>Failures</dt><dd class="mono">{{ summary.failures }}</dd></div>
+  <div><dt>Locked accounts</dt><dd class="mono {{ 'hot' if summary.locked }}">{{ summary.locked }}</dd></div>
+  <div><dt>Suspicious IPs</dt><dd class="mono {{ 'hot' if summary.suspicious_ips }}">{{ summary.suspicious_ips }}</dd></div>
+</dl>
+
+<div class="rules-grid">
+  <section class="panel rule">
+    <h2>Brute force</h2>
+    <p class="explain">One IP failed to log in 10 or more times within 10 minutes. Someone is guessing passwords quickly.</p>
+    {% for ip, hit in brute.items() %}
+      <p class="hit"><span class="mono">{{ ip }}</span> <span class="chip chip-bad">{{ hit.count }} failures</span>
+        <span class="when mono">{{ hit.first[11:19] }} to {{ hit.last[11:19] }}</span></p>
+    {% else %}<p class="quiet">Nothing flagged.</p>{% endfor %}
+  </section>
+  <section class="panel rule">
+    <h2>Password spraying</h2>
+    <p class="explain">One IP failed against 5 or more different usernames within 10 minutes. One common password is being tried on many accounts, slowly enough to dodge lockout.</p>
+    {% for ip, hit in spray.items() %}
+      <p class="hit"><span class="mono">{{ ip }}</span> <span class="chip chip-bad">{{ hit.usernames | length }} usernames</span></p>
+      <p class="names">{{ hit.usernames | join(', ') }}</p>
+    {% else %}<p class="quiet">Nothing flagged.</p>{% endfor %}
+  </section>
+  <section class="panel rule">
+    <h2>Locked accounts</h2>
+    <p class="explain">5 wrong passwords within 15 minutes lock an account for 15 minutes. Unlock one only after you've checked it's the real owner.</p>
+    {% for u in locked %}
+      <form method="post" action="{{ url_for('monitor.unlock', user_id=u.id) }}" class="hit">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <span>{{ u.username }}</span>
+        <span class="when mono">until {{ u.locked_until[11:19] }}</span>
+        <button type="submit" class="btn btn-ghost btn-small">Unlock</button>
+      </form>
+    {% else %}<p class="quiet">No account is locked.</p>{% endfor %}
+  </section>
+</div>
+
+<h2 class="section">Recent attempts</h2>
+<div class="panel table-wrap">
+  <table>
+    <thead><tr><th>Time (UTC)</th><th>Username tried</th><th>IP</th><th>Result</th><th>Browser</th></tr></thead>
+    <tbody>
+    {% for a in recent %}
+      <tr>
+        <td class="mono">{{ a.ts[:19] | replace('T', ' ') }}</td>
+        <td class="user">{{ a.username }}</td>
+        <td class="mono">{{ a.ip }}</td>
+        <td><span class="chip {{ 'chip-ok' if a.success else 'chip-bad' }}">{{ 'success' if a.success else a.reason | replace('_', ' ') }}</span></td>
+        <td class="ua">{{ a.user_agent }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5">No attempts recorded yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A Flask login system that resists common web attacks and shows an admin attack monitor.">
+  <title>{% block title %}{% endblock %} · SecureLogin Monitor</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="bar">
+    <div class="wrap bar-row">
+      <a class="brand" href="{{ url_for('auth.index') }}">SecureLogin Monitor</a>
+      <nav aria-label="Main">
+        {% if current_user %}
+          <a href="{{ url_for('auth.profile') }}">Profile</a>
+          {% if current_role == 'admin' %}<a href="{{ url_for('monitor.dashboard') }}">Attack monitor</a>{% endif %}
+          <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn btn-ghost">Log out {{ current_user }}</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}">Log in</a>
+          <a href="{{ url_for('auth.register') }}">Register</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    {% for message in get_flashed_messages() %}
+      <p class="notice" role="status">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
